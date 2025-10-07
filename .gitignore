@@ -1,0 +1,7 @@
+# Arquivos do VSCode
+.vscode/
+*.code-workspace
+
+# Arquivos temporários
+node_modules/
+*.log
