@@ -23,7 +23,7 @@ class MemoryMatchGame {
       easy:   { grid: 'grid-4x4', pairs: 8,  maxTime: 120, multiplier: 1 },
       medium: { grid: 'grid-6x6', pairs: 18, maxTime: 180, multiplier: 1.5 },
       hard:   { grid: 'grid-8x4', pairs: 16, maxTime: 150, multiplier: 2 },
-      expert: { grid: 'grid-8x6', pairs: 24, maxTime: 200, multiplier: 2.5 }
+      expert: { grid: 'grid-8x6', pairs: 20, maxTime: 200, multiplier: 2.5 }
     };
 
     this.themes = {
