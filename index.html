@@ -123,23 +123,31 @@
 
   <div class="celebration hidden" id="celebration"></div>
 
-  <!-- Firebase App (core) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+ <!-- Firebase SDKs -->
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, query, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
 
-  <script>
-    const firebaseConfig = {
-      apiKey: "SUA_API_KEY",
-      authDomain: "SEU_AUTH_DOMAIN",
-      projectId: "SEU_PROJECT_ID",
-      storageBucket: "SEU_STORAGE_BUCKET",
-      messagingSenderId: "SEU_MESSAGING_SENDER_ID",
-      appId: "SEU_APP_ID"
-    };
-    
-    const app = firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-  </script>
+  // Configuração do seu projeto
+  const firebaseConfig = {
+    apiKey: "AIzaSyBxx7HA56TDb57Bag00QPy0idwboi4qq6Q",
+    authDomain: "andreatta-ir-7183d.firebaseapp.com",
+    databaseURL: "https://andreatta-ir-7183d-default-rtdb.firebaseio.com",
+    projectId: "andreatta-ir-7183d",
+    storageBucket: "andreatta-ir-7183d.firebasestorage.app",
+    messagingSenderId: "1010168693043",
+    appId: "1:1010168693043:web:1933602eeb3f56c664be46"
+  };
+
+  // Inicializa Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // Expor db globalmente para usar no script.js
+  window.firebaseDB = db;
+  window.firebaseFns = { collection, addDoc, query, orderBy, limit, getDocs, serverTimestamp };
+</script>
 
   <script src="script.js"></script>
 </body>

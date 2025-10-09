@@ -7,6 +7,7 @@
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
+
 body{
   font-family: "Segoe UI", Roboto, Arial, sans-serif;
   background: linear-gradient(135deg,var(--bg1) 0%, var(--bg2) 100%);
@@ -123,6 +124,8 @@ body{
 .game-board{
   padding:28px;
   min-height:480px;
+  max-height:90vh; /* limite de altura para mobile */
+  overflow-y:auto; /* rolagem vertical se necessário */
 }
 
 /* Centralização de menus */
@@ -221,7 +224,7 @@ body{
   .cards-grid.grid-4x4{grid-template-columns:repeat(4,70px)}
   .cards-grid.grid-6x6{grid-template-columns:repeat(6,50px)}
   .cards-grid.grid-8x4{grid-template-columns:repeat(8,45px)}
-  .cards-grid.grid-8x6{grid-template-columns:repeat(8,40px)}
-  .card{width:70px;height:70px}
-  .card-front,.card-back{font-size:1.6rem}
+  .cards-grid.grid-8x6{grid-template-columns:repeat(8,35px)} /* cards menores no expert */
+  .card{width:35px;height:35px}
+  .card-front,.card-back{font-size:1rem}
 }
