@@ -1,198 +1,367 @@
-document.addEventListener('DOMContentLoaded', () => {
-    // Elementos do jogo
-    const gameBoard = document.getElementById('game-board');
-    const timerElement = document.getElementById('timer');
-    const movesElement = document.getElementById('moves');
-    const pairsElement = document.getElementById('pairs');
-    const newGameBtn = document.getElementById('new-game');
-    const pauseBtn = document.getElementById('pause');
-    const themeButtons = document.querySelectorAll('.theme-btn');
-    const winModal = document.getElementById('win-modal');
-    const finalTimeElement = document.getElementById('final-time');
-    const finalMovesElement = document.getElementById('final-moves');
-    const playerNameInput = document.getElementById('player-name');
-    const saveScoreBtn = document.getElementById('save-score');
-    const playAgainBtn = document.getElementById('play-again');
-    const leaderboardList = document.getElementById('leaderboard');
-    
-    // Estado do jogo
-    let cards = [];
-    let flippedCards = [];
-    let matchedPairs = 0;
-    let moves = 0;
-    let gameStarted = false;
-    let gamePaused = false;
-    let timerInterval;
-    let seconds = 0;
-    let theme = '1';
-    
-    // Emojis para o jogo
-    const emojis = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', 
-                   '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔'];
-    
-    // Inicializar o jogo
-    function initGame() {
-        clearInterval(timerInterval);
-        gameBoard.innerHTML = '';
-        flippedCards = [];
-        matchedPairs = 0;
-        moves = 0;
-        seconds = 0;
-        gameStarted = false;
-        gamePaused = false;
-        
-        movesElement.textContent = moves;
-        pairsElement.textContent = `${matchedPairs}/8`;
-        timerElement.textContent = '00:00';
-        
-        // Selecionar 8 emojis aleatórios e duplicá-los
-        const selectedEmojis = [...emojis].sort(() => 0.5 - Math.random()).slice(0, 8);
-        const gameEmojis = [...selectedEmojis, ...selectedEmojis].sort(() => 0.5 - Math.random());
-        
-        // Criar cartas
-        gameEmojis.forEach((emoji, index) => {
-            const card = document.createElement('div');
-            card.className = 'card';
-            card.innerHTML = `
-                <div class="card-front">${emoji}</div>
-                <div class="card-back"><i class="fas fa-question"></i></div>
-            `;
-            card.addEventListener('click', () => flipCard(card, index));
-            gameBoard.appendChild(card);
-            cards.push(card);
+// script.js - Memory Match Pairs completo com ranking global Firebase
+class MemoryMatchGame {
+  constructor() {
+    this.gameState = 'menu';
+    this.difficulty = 'easy';
+    this.theme = 'animals';
+    this.colorTheme = 'purple';
+    this.timer = 0;
+    this.timerInterval = null;
+    this.moves = 0;
+    this.matchedPairs = 0;
+    this.totalPairs = 8;
+    this.score = 0;
+    this.cards = [];
+    this.flippedCards = [];
+    this.canFlip = true;
+    this.playerName = '';
+    this.consecutiveErrors = 0;
+    this.matchStreak = 0;
+    this.isFrozen = false;
+    this.freezeTimeout = null;
+    this.audioEnabled = true;
+
+    this.difficultySettings = {
+      easy:   { grid: 'grid-4x4', pairs: 8,  maxTime: 120, multiplier: 1 },
+      medium: { grid: 'grid-6x6', pairs: 18, maxTime: 180, multiplier: 1.5 },
+      hard:   { grid: 'grid-8x4', pairs: 16, maxTime: 150, multiplier: 2 },
+      expert: { grid: 'grid-8x6', pairs: 24, maxTime: 200, multiplier: 2.5 }
+    };
+
+    this.themes = {
+      animals: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🦄','🐴','🦓','🦒','🐮','🐗'],
+      food:    ['🍕','🍔','🍟','🌭','🍿','🧂','🥓','🥚','🍞','🥐','🥨','🧀','🥗','🍝','🍜','🍲','🍛','🍣','🍩','🍪','🍰','🍫','🍦','🍇'],
+      sports:  ['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🏓','🏸','🏒','🏑','🥍','🏏','⛳','🏹','🥊','🪁','🎳','🏋️‍♀️','🚴‍♀️','🏄‍♂️'],
+      nature:  ['🌸','🌺','🌻','🌷','🌹','🥀','🌼','🌲','🌳','🌴','🌱','🍀','🍁','🍂','🍃','🌿','☘️','🌾','🍄','🌵','🌞','🌙','☁️','⚡'],
+      space:   ['🚀','🛸','🌟','⭐','✨','🌙','🌎','🪐','☄️','🌌','🔭','👽','🛰️','🌠','🌕','🌖','🌗','🛩️','🪂','🪐','🪐','🛰️','🛸','🪁']
+    };
+
+    this.dom = {
+      timer: document.getElementById('timer'),
+      moves: document.getElementById('moves'),
+      pairs: document.getElementById('pairs'),
+      score: document.getElementById('score'),
+      cardsGrid: document.getElementById('cardsGrid'),
+      menuScreen: document.getElementById('menuScreen'),
+      gameoverScreen: document.getElementById('gameoverScreen'),
+      leaderboardScreen: document.getElementById('leaderboardScreen'),
+      startBtn: document.getElementById('startBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      newGameBtn: document.getElementById('newGameBtn'),
+      themeSelector: document.getElementById('themeSelector'),
+      themeStartSelector: document.getElementById('themeStartSelector'),
+      difficultySelector: document.getElementById('difficultySelector'),
+      viewLeaderboardBtn: document.getElementById('viewLeaderboardBtn'),
+      leaderboardBtn: document.getElementById('leaderboardBtn'),
+      leaderboardList: document.getElementById('leaderboardList'),
+      playAgainBtn: document.getElementById('playAgainBtn'),
+      viewScoresBtn: document.getElementById('viewScoresBtn'),
+      mainMenuBtn: document.getElementById('mainMenuBtn'),
+      backToMenuBtn: document.getElementById('backToMenuBtn'),
+      finalTime: document.getElementById('finalTime'),
+      finalMoves: document.getElementById('finalMoves'),
+      finalScore: document.getElementById('finalScore'),
+      celebration: document.getElementById('celebration'),
+      muteBtn: document.getElementById('muteBtn'),
+      colorButtons: document.querySelectorAll('.color-theme-btn')
+    };
+
+    this.sounds = {
+      flip: new Audio('assets/flipcard-91468.mp3'),
+      match: new Audio('assets/diamond-slot-35963.mp3'),
+      wrong: new Audio('assets/wrong-47985.mp3'),
+      start: new Audio('assets/game-start-6104.mp3')
+    };
+
+    this.setupEventListeners();
+    this.loadColorTheme();
+    this.loadMuted();
+  }
+
+  setupEventListeners() {
+    this.dom.startBtn.addEventListener('click', ()=> this.startGame());
+    this.dom.viewLeaderboardBtn.addEventListener('click', ()=> this.showLeaderboard());
+    this.dom.leaderboardBtn.addEventListener('click', ()=> this.showLeaderboard());
+    this.dom.pauseBtn.addEventListener('click', ()=> this.togglePause());
+    this.dom.newGameBtn.addEventListener('click', ()=> this.resetToMenuIfPlaying());
+    this.dom.playAgainBtn.addEventListener('click', ()=> this.resetGame());
+    this.dom.viewScoresBtn.addEventListener('click', ()=> this.showLeaderboard());
+    this.dom.mainMenuBtn.addEventListener('click', ()=> this.showMenu());
+    this.dom.backToMenuBtn.addEventListener('click', ()=> this.showMenu());
+
+    this.dom.themeSelector.addEventListener('change', (e)=> { this.theme = e.target.value; });
+    this.dom.themeStartSelector.addEventListener('change', (e)=> { this.theme = e.target.value; });
+    this.dom.difficultySelector.addEventListener('change', (e)=> { this.difficulty = e.target.value; });
+    this.dom.muteBtn.addEventListener('click', ()=> this.toggleMute());
+    this.dom.colorButtons.forEach(btn=>{
+      btn.addEventListener('click', ()=> this.setColorTheme(btn.dataset.theme));
+    });
+  }
+
+  loadColorTheme() {
+    const saved = localStorage.getItem('memoryMatchColorTheme') || 'purple';
+    this.setColorTheme(saved);
+  }
+
+  setColorTheme(theme) {
+    this.colorTheme = theme;
+    document.body.className = `theme-${theme}`;
+    this.dom.colorButtons.forEach(b=> b.classList.toggle('active', b.dataset.theme===theme));
+    localStorage.setItem('memoryMatchColorTheme', theme);
+  }
+
+  toggleMute() {
+    this.audioEnabled = !this.audioEnabled;
+    localStorage.setItem('memoryMatchMuted', this.audioEnabled ? 'false' : 'true');
+    this.dom.muteBtn.textContent = this.audioEnabled ? '🔊 Sound' : '🔇 Muted';
+  }
+
+  loadMuted() {
+    const saved = localStorage.getItem('memoryMatchMuted');
+    if(saved==='true'){ this.audioEnabled=false; this.dom.muteBtn.textContent='🔇 Muted'; }
+  }
+
+  playSound(type) {
+    if(!this.audioEnabled) return;
+    const s=this.sounds[type];
+    if(!s) return;
+    try{s.currentTime=0;s.play();}catch(e){}
+  }
+
+  shuffle(array) {
+    for(let i=array.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [array[i],array[j]]=[array[j],array[i]];
+    }
+  }
+
+  startGame() {
+    let name='', valid=false;
+    while(!valid){
+      name=prompt('👤 Enter your name to start playing:', (this.playerName || ''));
+      if(name===null) return;
+      name=name.trim();
+      if(!name){ alert('❌ Por favor insira um nome.'); continue; }
+      if(name.length>20){ alert('❌ Nome muito longo (máx 20 chars).'); continue; }
+      if(!this.isNameValid(name)){ alert('❌ Nome inválido.'); continue; }
+      valid=true;
+    }
+    this.playerName=name;
+    this.difficulty=this.dom.difficultySelector.value;
+    this.theme=this.dom.themeStartSelector.value;
+    this.dom.themeSelector.value=this.theme;
+
+    this.gameState='playing';
+    this.timer=0; this.moves=0; this.matchedPairs=0; this.score=0;
+    this.flippedCards=[]; this.canFlip=true; this.consecutiveErrors=0; this.matchStreak=0; this.isFrozen=false;
+
+    this.setupGrid();
+    this.createCards();
+    this.startTimer();
+    this.updateStats();
+    this.showPlayingUI();
+    this.playSound('start');
+  }
+
+  isNameValid(name) {
+    const nameLower=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const forbidden=['iris','gostosa','puta','bosta','merda','porra','caralho'];
+    for(const w of forbidden) if(nameLower.includes(w)) return false;
+    return true;
+  }
+
+  setupGrid() {
+    const grid=this.dom.cardsGrid;
+    grid.innerHTML='';
+    const settings=this.difficultySettings[this.difficulty];
+    grid.className='cards-grid '+settings.grid;
+    this.totalPairs=settings.pairs;
+    this.dom.pairs.textContent=`${this.matchedPairs}/${this.totalPairs}`;
+  }
+
+  createCards() {
+    const grid=this.dom.cardsGrid;
+    grid.innerHTML='';
+    const themeEmojis=this.themes[this.theme]||this.themes.animals;
+    const selectedEmojis=themeEmojis.slice(0,this.totalPairs);
+    const cardEmojiSet=[...selectedEmojis,...selectedEmojis];
+    this.shuffle(cardEmojiSet);
+
+    this.cards=cardEmojiSet.map((emoji,idx)=>{
+      const card=document.createElement('div');
+      card.className='card';
+      card.dataset.index=idx;
+      card.dataset.emoji=emoji;
+      const front=document.createElement('div'); front.className='card-front'; front.textContent='?';
+      const back=document.createElement('div'); back.className='card-back'; back.textContent=emoji;
+      card.appendChild(front); card.appendChild(back);
+      card.addEventListener('click', ()=> this.flipCard(card));
+      grid.appendChild(card);
+      return {element:card,emoji,matched:false};
+    });
+  }
+
+  flipCard(card) {
+    if(!this.canFlip || this.gameState!=='playing') return;
+    if(card.classList.contains('flipped')||card.classList.contains('matched')) return;
+    if(this.flippedCards.length>=2) return;
+
+    card.classList.add('flipped');
+    this.flippedCards.push(card);
+    this.playSound('flip');
+
+    if(this.flippedCards.length===2){
+      this.moves++;
+      this.updateStats();
+      this.canFlip=false;
+      setTimeout(()=>this.checkMatch(),700);
+    }
+  }
+
+  checkMatch() {
+    const [c1,c2]=this.flippedCards;
+    if(!c1||!c2){ this.canFlip=true; return; }
+    if(c1.dataset.emoji===c2.dataset.emoji){
+      c1.classList.add('matched'); c2.classList.add('matched');
+      this.matchedPairs++;
+      this.matchStreak++;
+      this.playSound('match');
+      if(this.matchedPairs===this.totalPairs){
+        setTimeout(()=>this.gameOver(),600);
+      }
+    }else{
+      this.matchStreak=0;
+      c1.classList.add('shake'); c2.classList.add('shake');
+      this.playSound('wrong');
+      setTimeout(()=>{
+        c1.classList.remove('flipped','shake');
+        c2.classList.remove('flipped','shake');
+      },700);
+    }
+    this.flippedCards=[];
+    this.canFlip=true;
+    this.updateStats();
+    this.calculateScore();
+  }
+
+  startTimer(){
+    clearInterval(this.timerInterval);
+    this.timerInterval=setInterval(()=>{
+      if(this.gameState==='playing' && !this.isFrozen){
+        this.timer++;
+        this.updateStats();
+      }
+    },1000);
+  }
+
+  updateStats(){
+    const min=Math.floor(this.timer/60);
+    const sec=this.timer%60;
+    this.dom.timer.textContent=`${min}:${sec.toString().padStart(2,'0')}`;
+    this.dom.moves.textContent=this.moves;
+    this.dom.pairs.textContent=`${this.matchedPairs}/${this.totalPairs}`;
+    this.dom.score.textContent=this.score;
+  }
+
+  calculateScore(){
+    const settings=this.difficultySettings[this.difficulty];
+    this.score=Math.floor((this.matchedPairs*100+(this.matchStreak-1)*20)*settings.multiplier);
+  }
+
+  showPlayingUI(){
+    this.dom.menuScreen.classList.add('hidden');
+    this.dom.gameoverScreen.classList.add('hidden');
+    this.dom.leaderboardScreen.classList.add('hidden');
+    this.dom.cardsGrid.classList.remove('hidden');
+    this.dom.newGameBtn.disabled=false;
+  }
+
+  showMenu(){
+    this.gameState='menu';
+    clearInterval(this.timerInterval);
+    this.dom.menuScreen.classList.remove('hidden');
+    this.dom.cardsGrid.classList.add('hidden');
+    this.dom.gameoverScreen.classList.add('hidden');
+    this.dom.leaderboardScreen.classList.add('hidden');
+    this.dom.newGameBtn.disabled=true;
+  }
+
+  resetToMenuIfPlaying(skipConfirm=false){
+    if(!skipConfirm && this.gameState==='playing'){
+      if(!confirm('Are you sure you want to quit the current game?')) return;
+    }
+    this.showMenu();
+  }
+
+  resetGame(){
+    this.startGame();
+  }
+
+  gameOver(){
+    this.gameState='gameover';
+    clearInterval(this.timerInterval);
+    this.dom.finalTime.textContent=this.dom.timer.textContent;
+    this.dom.finalMoves.textContent=this.moves;
+    this.dom.finalScore.textContent=this.score;
+    this.dom.cardsGrid.classList.add('hidden');
+    this.dom.gameoverScreen.classList.remove('hidden');
+    this.showConfetti();
+    this.saveScore();
+  }
+
+  showConfetti(){
+    const count=50;
+    for(let i=0;i<count;i++){
+      const c=document.createElement('div');
+      c.className='confetti';
+      c.style.left=Math.random()*100+'%';
+      c.style.background=`hsl(${Math.random()*360},70%,50%)`;
+      this.dom.celebration.appendChild(c);
+      setTimeout(()=>c.remove(),2800);
+    }
+    this.dom.celebration.classList.remove('hidden');
+    setTimeout(()=>this.dom.celebration.classList.add('hidden'),2800);
+  }
+
+  saveScore(){
+    if(!this.playerName || !window.firebase) return;
+    const db=firebase.firestore();
+    db.collection('scores').add({
+      name:this.playerName,
+      score:this.score,
+      moves:this.moves,
+      time:this.timer,
+      difficulty:this.difficulty,
+      theme:this.theme,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    }).then(()=>console.log('Score saved')).catch(e=>console.error(e));
+  }
+
+  showLeaderboard(){
+    this.gameState='leaderboard';
+    this.dom.menuScreen.classList.add('hidden');
+    this.dom.gameoverScreen.classList.add('hidden');
+    this.dom.cardsGrid.classList.add('hidden');
+    this.dom.leaderboardScreen.classList.remove('hidden');
+
+    const db=firebase.firestore();
+    db.collection('scores').orderBy('score','desc').limit(50)
+      .get().then(snapshot=>{
+        this.dom.leaderboardList.innerHTML='';
+        let rank=1;
+        snapshot.forEach(doc=>{
+          const data=doc.data();
+          const entry=document.createElement('div');
+          entry.className='leaderboard-entry';
+          entry.innerHTML=`<span class="leaderboard-rank">${rank}</span>
+                           <span>${data.name}</span>
+                           <span>${data.score}</span>`;
+          this.dom.leaderboardList.appendChild(entry);
+          rank++;
         });
-        
-        pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
-    }
-    
-    // Virar carta
-    function flipCard(card, index) {
-        if (gamePaused || card.classList.contains('flipped') || card.classList.contains('matched') || flippedCards.length >= 2) {
-            return;
-        }
-        
-        if (!gameStarted) {
-            startTimer();
-            gameStarted = true;
-        }
-        
-        card.classList.add('flipped');
-        flippedCards.push({card, index});
-        
-        if (flippedCards.length === 2) {
-            moves++;
-            movesElement.textContent = moves;
-            
-            setTimeout(checkMatch, 700); // Aumentado para melhor animação
-        }
-    }
-    
-    // Verificar se as cartas viradas combinam
-    function checkMatch() {
-        const card1 = flippedCards[0];
-        const card2 = flippedCards[1];
-        
-        const emoji1 = card1.card.querySelector('.card-front').textContent;
-        const emoji2 = card2.card.querySelector('.card-front').textContent;
-        
-        if (emoji1 === emoji2) {
-            card1.card.classList.add('matched');
-            card2.card.classList.add('matched');
-            matchedPairs++;
-            pairsElement.textContent = `${matchedPairs}/8`;
-            
-            if (matchedPairs === 8) {
-                endGame();
-            }
-        } else {
-            card1.card.classList.remove('flipped');
-            card2.card.classList.remove('flipped');
-        }
-        
-        flippedCards = [];
-    }
-    
-    // Funções do timer
-    function startTimer() {
-        clearInterval(timerInterval);
-        timerInterval = setInterval(() => {
-            if (!gamePaused) {
-                seconds++;
-                updateTimer();
-            }
-        }, 1000);
-    }
-    
-    function updateTimer() {
-        const minutes = Math.floor(seconds / 60);
-        const remainingSeconds = seconds % 60;
-        timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
-    }
-    
-    // Finalizar jogo
-    function endGame() {
-        clearInterval(timerInterval);
-        finalTimeElement.textContent = timerElement.textContent;
-        finalMovesElement.textContent = moves;
-        setTimeout(() => {
-            winModal.classList.add('active');
-        }, 1000);
-    }
-    
-    // Mudar tema
-    function changeTheme(newTheme) {
-        theme = newTheme;
-        document.body.className = '';
-        document.body.classList.add(`theme-${theme}`);
-    }
-    
-    // Event listeners
-    newGameBtn.addEventListener('click', initGame);
-    
-    pauseBtn.addEventListener('click', () => {
-        if (gameStarted) {
-            gamePaused = !gamePaused;
-            if (gamePaused) {
-                pauseBtn.innerHTML = '<i class="fas fa-play"></i> Continuar';
-            } else {
-                pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
-            }
-        }
-    });
-    
-    themeButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            changeTheme(btn.getAttribute('data-theme'));
-        });
-    });
-    
-    saveScoreBtn.addEventListener('click', () => {
-        const playerName = playerNameInput.value || 'Jogador';
-        const time = timerElement.textContent;
-        
-        // Em uma aplicação real, você salvaria em um banco de dados
-        // Aqui vamos apenas atualizar a interface
-        const leaderboardItem = document.createElement('li');
-        leaderboardItem.className = 'leaderboard-item';
-        leaderboardItem.innerHTML = `<span>${playerName}</span><span>${time}</span>`;
-        leaderboardList.appendChild(leaderboardItem);
-        
-        alert('Pontuação salva no leaderboard!');
-    });
-    
-    playAgainBtn.addEventListener('click', () => {
-        winModal.classList.remove('active');
-        playerNameInput.value = ''; // Limpar o campo de nome
-        initGame();
-    });
-    
-    // Fechar modal clicando fora dele
-    winModal.addEventListener('click', (e) => {
-        if (e.target === winModal) {
-            winModal.classList.remove('active');
-        }
-    });
-    
-    // Inicializar o jogo ao carregar a página
-    initGame();
-});
+      }).catch(e=>console.error(e));
+  }
+}
+
+// inicializa
+window.addEventListener('DOMContentLoaded',()=>{ window.memoryGame=new MemoryMatchGame(); });

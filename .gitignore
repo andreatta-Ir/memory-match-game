@@ -1,7 +1,29 @@
-# Arquivos do VSCode
-.vscode/
-*.code-workspace
-
-# Arquivos temporários
+# Node.js
 node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+yarn.lock
+
+# Firebase
+firebase.json
+.firebaserc
+*.local
+
+# VSCode
+.vscode/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Build / Distribuição
+dist/
+build/
+out/
+
+# Logs
 *.log
+
+# Cache
+.cache/

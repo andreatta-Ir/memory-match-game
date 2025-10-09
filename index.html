@@ -1,72 +1,146 @@
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Memory Match Game</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Memory Match Pairs</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body class="theme-1">
-    <div class="container">
-        <header>
-            <h1>Memory Match Game</h1>
-            <p>Encontre os pares de emojis com o menor número de jogadas e no menor tempo!</p>
-        </header>
-        
-        <div class="game-info">
-            <div class="info-item">
-                <span class="info-label">Tempo</span>
-                <span class="info-value" id="timer">00:00</span>
-            </div>
-            <div class="info-item">
-                <span class="info-label">Jogadas</span>
-                <span class="info-value" id="moves">0</span>
-            </div>
-            <div class="info-item">
-                <span class="info-label">Pares</span>
-                <span class="info-value" id="pairs">0/8</span>
-            </div>
+<body class="theme-purple">
+  <div class="container">
+    <header class="game-header">
+      <h1 class="game-title">🧠 Memory Match Pairs</h1>
+      <div class="stats-bar" id="statsBar">
+        <div class="stat-item">
+          <div class="stat-label">Time</div>
+          <div class="stat-value" id="timer">0:00</div>
         </div>
-        
-        <div class="controls">
-            <button id="new-game"><i class="fas fa-plus-circle"></i> Novo Jogo</button>
-            <button id="pause"><i class="fas fa-pause"></i> Pausar</button>
+        <div class="stat-item">
+          <div class="stat-label">Moves</div>
+          <div class="stat-value" id="moves">0</div>
         </div>
-        
-        <div class="theme-selector">
-            <div class="theme-btn theme-1" data-theme="1"></div>
-            <div class="theme-btn theme-2" data-theme="2"></div>
-            <div class="theme-btn theme-3" data-theme="3"></div>
-            <div class="theme-btn theme-4" data-theme="4"></div>
+        <div class="stat-item">
+          <div class="stat-label">Pairs</div>
+          <div class="stat-value" id="pairs">0/8</div>
         </div>
-        
-        <div class="game-board" id="game-board">
-            <!-- Cartas serão geradas aqui pelo JavaScript -->
+        <div class="stat-item">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="score">0</div>
         </div>
-        
-        <div class="leaderboard">
-            <h2>Leaderboard</h2>
-            <ul class="leaderboard-list" id="leaderboard">
-                <li class="leaderboard-item"><span>Jogador 1</span><span>02:30</span></li>
-                <li class="leaderboard-item"><span>Jogador 2</span><span>03:15</span></li>
-                <li class="leaderboard-item"><span>Jogador 3</span><span>03:45</span></li>
-            </ul>
-        </div>
-    </div>
-    
-    <div class="modal" id="win-modal">
-        <div class="modal-content">
-            <h2>Parabéns!</h2>
-            <p>Você encontrou todos os pares em <span id="final-time">00:00</span> com <span id="final-moves">0</span> jogadas!</p>
-            <div style="margin-top: 20px;">
-                <input type="text" id="player-name" placeholder="Digite seu nome" style="padding: 10px; border-radius: 50px; border: none; width: 70%;">
-                <button id="save-score" style="margin-top: 10px;">Salvar Pontuação</button>
-            </div>
-            <button id="play-again" style="margin-top: 20px;">Jogar Novamente</button>
-        </div>
-    </div>
+      </div>
+      <div class="controls">
+        <button class="btn btn-primary" id="pauseBtn">Pause</button>
+        <button class="btn btn-secondary" id="newGameBtn" disabled>New Game</button>
+        <select id="themeSelector" class="btn">
+          <option value="animals">🐶 Animals</option>
+          <option value="food">🍕 Food</option>
+          <option value="sports">⚽ Sports</option>
+          <option value="nature">🌸 Nature</option>
+          <option value="space">🚀 Space</option>
+        </select>
+        <button class="btn btn-secondary" id="leaderboardBtn">Leaderboard</button>
+        <button class="btn btn-ghost" id="muteBtn">🔊 Sound</button>
+      </div>
+      <div class="color-themes">
+        <button class="color-theme-btn theme-purple active" data-theme="purple"></button>
+        <button class="color-theme-btn theme-blue" data-theme="blue"></button>
+        <button class="color-theme-btn theme-green" data-theme="green"></button>
+        <button class="color-theme-btn theme-orange" data-theme="orange"></button>
+        <button class="color-theme-btn theme-pink" data-theme="pink"></button>
+        <button class="color-theme-btn theme-dark" data-theme="dark"></button>
+      </div>
+    </header>
 
-    <script src="script.js"></script>
+    <main class="game-board" id="gameBoard">
+      <!-- Menu Screen -->
+      <section class="menu-screen" id="menuScreen">
+        <div class="menu-center">
+          <h2>🎮 Difficulty Levels & Scoring</h2>
+
+          <div class="difficulty-info">
+            <ul>
+              <li>🟢 Easy: 4x4 (8 pairs) - 2 min - 1× score - Standard</li>
+              <li>🟡 Medium: 6x6 (18 pairs) - 3 min - 1.5× score - Freeze & Streak Bonus</li>
+              <li>🔴 Hard: 8x4 (16 pairs) - 2.5 min - 2× score - Time Decay & Error Penalty</li>
+              <li>⚫ Expert: 8x6 (24 pairs) - 3.5 min - 2.5× score - Flash Memory Challenge</li>
+            </ul>
+          </div>
+
+          <div class="menu-controls">
+            <label for="difficultySelector">Choose Your Challenge:</label>
+            <select class="btn" id="difficultySelector">
+              <option value="easy">🟢 Easy</option>
+              <option value="medium">🟡 Medium</option>
+              <option value="hard">🔴 Hard</option>
+              <option value="expert">⚫ Expert</option>
+            </select>
+          </div>
+
+          <div class="menu-controls">
+            <label for="themeStartSelector">Theme:</label>
+            <select class="btn" id="themeStartSelector">
+              <option value="animals">🐶 Animals</option>
+              <option value="food">🍕 Food</option>
+              <option value="sports">⚽ Sports</option>
+              <option value="nature">🌸 Nature</option>
+              <option value="space">🚀 Space</option>
+            </select>
+          </div>
+
+          <div class="menu-actions">
+            <button class="btn btn-primary" id="startBtn">Start Game</button>
+            <button class="btn btn-secondary" id="viewLeaderboardBtn">View Leaderboard</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cards Grid -->
+      <div class="cards-grid hidden" id="cardsGrid"></div>
+
+      <!-- Game Over Screen -->
+      <section class="gameover-screen hidden" id="gameoverScreen">
+        <h2>🎉 Congratulations!</h2>
+        <div class="end-stats">
+          <div class="stat-item small">Time: <span id="finalTime">0:00</span></div>
+          <div class="stat-item small">Moves: <span id="finalMoves">0</span></div>
+          <div class="stat-item small">Score: <span id="finalScore">0</span></div>
+        </div>
+        <div class="menu-options">
+          <button class="btn btn-primary" id="playAgainBtn">Play Again</button>
+          <button class="btn btn-secondary" id="viewScoresBtn">View Leaderboard</button>
+          <button class="btn btn-secondary" id="mainMenuBtn">Main Menu</button>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section class="leaderboard-screen hidden" id="leaderboardScreen">
+        <h2>🏆 Leaderboard</h2>
+        <div id="leaderboardList"></div>
+        <button class="btn btn-primary" id="backToMenuBtn">Back to Menu</button>
+      </section>
+    </main>
+  </div>
+
+  <div class="celebration hidden" id="celebration"></div>
+
+  <!-- Firebase App (core) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "SUA_API_KEY",
+      authDomain: "SEU_AUTH_DOMAIN",
+      projectId: "SEU_PROJECT_ID",
+      storageBucket: "SEU_STORAGE_BUCKET",
+      messagingSenderId: "SEU_MESSAGING_SENDER_ID",
+      appId: "SEU_APP_ID"
+    };
+    
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+  </script>
+
+  <script src="script.js"></script>
 </body>
 </html>
