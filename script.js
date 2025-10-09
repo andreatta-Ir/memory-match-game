@@ -1,4 +1,4 @@
-// script.js - Memory Match Pairs completo com ranking global Firebase
+// script.js - Memory Match Pairs completo
 class MemoryMatchGame {
   constructor() {
     this.gameState = 'menu';
@@ -15,10 +15,8 @@ class MemoryMatchGame {
     this.flippedCards = [];
     this.canFlip = true;
     this.playerName = '';
-    this.consecutiveErrors = 0;
     this.matchStreak = 0;
     this.isFrozen = false;
-    this.freezeTimeout = null;
     this.audioEnabled = true;
 
     this.difficultySettings = {
@@ -33,7 +31,7 @@ class MemoryMatchGame {
       food:    ['🍕','🍔','🍟','🌭','🍿','🧂','🥓','🥚','🍞','🥐','🥨','🧀','🥗','🍝','🍜','🍲','🍛','🍣','🍩','🍪','🍰','🍫','🍦','🍇'],
       sports:  ['⚽','🏀','🏈','⚾','🥎','🎾','🏐','🏉','🥏','🎱','🏓','🏸','🏒','🏑','🥍','🏏','⛳','🏹','🥊','🪁','🎳','🏋️‍♀️','🚴‍♀️','🏄‍♂️'],
       nature:  ['🌸','🌺','🌻','🌷','🌹','🥀','🌼','🌲','🌳','🌴','🌱','🍀','🍁','🍂','🍃','🌿','☘️','🌾','🍄','🌵','🌞','🌙','☁️','⚡'],
-      space:   ['🚀','🛸','🌟','⭐','✨','🌙','🌎','🪐','☄️','🌌','🔭','👽','🛰️','🌠','🌕','🌖','🌗','🛩️','🪂','🪐','🪐','🛰️','🛸','🪁']
+      space:   ['🚀','🛸','🌟','⭐','✨','🌙','🌎','🪐','☄️','🌌','🔭','👽','🛰️','🌠','🌕','🌖','🌗','🛩️','🪂','🪐','🛰️','🛸','🪁']
     };
 
     this.dom = {
@@ -153,7 +151,7 @@ class MemoryMatchGame {
 
     this.gameState='playing';
     this.timer=0; this.moves=0; this.matchedPairs=0; this.score=0;
-    this.flippedCards=[]; this.canFlip=true; this.consecutiveErrors=0; this.matchStreak=0; this.isFrozen=false;
+    this.flippedCards=[]; this.canFlip=true; this.matchStreak=0; this.isFrozen=false;
 
     this.setupGrid();
     this.createCards();
@@ -202,7 +200,7 @@ class MemoryMatchGame {
   }
 
   flipCard(card) {
-    if(!this.canFlip || this.gameState!=='playing') return;
+    if(!this.canFlip || this.gameState!=='playing' || this.isFrozen) return;
     if(card.classList.contains('flipped')||card.classList.contains('matched')) return;
     if(this.flippedCards.length>=2) return;
 
@@ -252,6 +250,19 @@ class MemoryMatchGame {
         this.updateStats();
       }
     },1000);
+  }
+
+  togglePause() {
+    if (this.gameState !== 'playing') return;
+
+    this.isFrozen = !this.isFrozen;
+    if (this.isFrozen) {
+      this.dom.pauseBtn.textContent = '▶ Resume';
+      this.dom.cardsGrid.classList.add('paused');
+    } else {
+      this.dom.pauseBtn.textContent = '⏸ Pause';
+      this.dom.cardsGrid.classList.remove('paused');
+    }
   }
 
   updateStats(){
@@ -334,34 +345,35 @@ class MemoryMatchGame {
       difficulty:this.difficulty,
       theme:this.theme,
       createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    }).then(()=>console.log('Score saved')).catch(e=>console.error(e));
+    }).then(()=> console.log('Score saved')).catch(e=> console.error(e));
   }
 
   showLeaderboard(){
-    this.gameState='leaderboard';
+    if(!window.firebase) return;
     this.dom.menuScreen.classList.add('hidden');
-    this.dom.gameoverScreen.classList.add('hidden');
     this.dom.cardsGrid.classList.add('hidden');
+    this.dom.gameoverScreen.classList.add('hidden');
     this.dom.leaderboardScreen.classList.remove('hidden');
 
     const db=firebase.firestore();
-    db.collection('scores').orderBy('score','desc').limit(50)
-      .get().then(snapshot=>{
-        this.dom.leaderboardList.innerHTML='';
-        let rank=1;
-        snapshot.forEach(doc=>{
-          const data=doc.data();
-          const entry=document.createElement('div');
-          entry.className='leaderboard-entry';
-          entry.innerHTML=`<span class="leaderboard-rank">${rank}</span>
-                           <span>${data.name}</span>
-                           <span>${data.score}</span>`;
-          this.dom.leaderboardList.appendChild(entry);
-          rank++;
-        });
-      }).catch(e=>console.error(e));
+    db.collection('scores').orderBy('score','desc').limit(20).get().then(snapshot=>{
+      const list=this.dom.leaderboardList;
+      list.innerHTML='';
+      let rank=1;
+      snapshot.forEach(doc=>{
+        const data=doc.data();
+        const li=document.createElement('li');
+        let medal='';
+        if(rank===1) medal='🥇 '; else if(rank===2) medal='🥈 '; else if(rank===3) medal='🥉 ';
+        li.textContent=`${medal}${rank}. ${data.name} - ${data.score} pts (${data.moves} moves)`;
+        list.appendChild(li);
+        rank++;
+      });
+    }).catch(e=>console.error(e));
   }
 }
 
-// inicializa
-window.addEventListener('DOMContentLoaded',()=>{ window.memoryGame=new MemoryMatchGame(); });
+// Inicializa o jogo
+window.addEventListener('DOMContentLoaded', ()=>{
+  window.memoryGame = new MemoryMatchGame();
+});
