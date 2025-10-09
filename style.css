@@ -221,10 +221,8 @@ body{
 
 /* Responsive */
 @media (max-width:820px){
-  .cards-grid.grid-4x4{grid-template-columns:repeat(4,70px)}
-  .cards-grid.grid-6x6{grid-template-columns:repeat(6,50px)}
-  .cards-grid.grid-8x4{grid-template-columns:repeat(8,45px)}
-  .cards-grid.grid-8x6{grid-template-columns:repeat(8,35px)} /* cards menores no expert */
-  .card{width:35px;height:35px}
-  .card-front,.card-back{font-size:1rem}
+  .cards-grid.grid-8x6{grid-template-columns:repeat(8,40px)}
+  .cards-grid.grid-8x6 .card{width:40px; height:40px}
+  .cards-grid.grid-8x6 .card-front, .cards-grid.grid-8x6 .card-back{font-size:1rem}
 }
+
