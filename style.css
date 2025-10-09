@@ -220,9 +220,11 @@ body{
 .hidden{display:none!important}
 
 /* Responsive */
+/* Expert mobile: menos colunas para não tapar cards */
 @media (max-width:820px){
-  .cards-grid.grid-8x6{grid-template-columns:repeat(8,40px)}
-  .cards-grid.grid-8x6 .card{width:40px; height:40px}
-  .cards-grid.grid-8x6 .card-front, .cards-grid.grid-8x6 .card-back{font-size:1rem}
+  .cards-grid.grid-8x6{grid-template-columns:repeat(6,50px)}
+  .card{width:50px;height:50px}
+  .card-front,.card-back{font-size:1.2rem}
 }
+
 
